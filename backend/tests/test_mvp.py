@@ -223,3 +223,80 @@ def test_catalog_revision_keeps_imported_analysis_and_archived_table(database, m
                 assert archive["url"] == series["releases"][-1]["url"]
 
     asyncio.run(exercise())
+
+
+def test_scheduled_window_publishes_once_without_manual_request(database, monkeypatch):
+    from datetime import UTC, datetime
+
+    from backend import catalog_routes, catalog_scheduler
+    from backend.series import catalog_checks
+
+    window = datetime(2026, 12, 9, 1, 30, tzinfo=UTC)
+    prior = datetime(2026, 12, 8, 1, 30, tzinfo=UTC)
+
+    class Clock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return window.astimezone(tz)
+
+    monkeypatch.setattr(catalog_scheduler, "SEEDS", {"cpi": "china-monthly-cpi"})
+    monkeypatch.setattr(catalog_routes, "datetime", Clock)
+    seed = catalog_routes.current(database, "cpi")
+    through_october = seed["releases"] + [
+        {**seed["releases"][-1], "period": f"2026-{month:02d}"} for month in range(1, 11)
+    ]
+    with database.begin() as connection:
+        previous_version = catalog_routes.save_version(connection, "cpi", through_october)
+        connection.execute(catalog_checks.insert().values(topic="cpi", started_at=prior,
+                                                           finished_at=prior, state="unchanged", trigger="startup"))
+
+    calls = []
+
+    def released(topic, releases):
+        calls.append(topic)
+        return releases + [{**releases[-1], "period": "2026-11", "date": "2026-12-09"}]
+
+    monkeypatch.setattr(catalog_routes, "refresh", released)
+    catalog_scheduler.run_due(database, now=window)
+    updated = catalog_routes.current(database, "cpi")
+    catalog_scheduler.run_due(database, now=window)
+    assert calls == ["cpi"]
+    assert updated["id"] != previous_version
+    assert updated["releases"][-1]["period"] == "2026-11"
+    with database.connect() as connection:
+        attempt = catalog_routes.check_status(connection, "cpi")
+    assert attempt["trigger"] == "scheduled"
+    assert attempt["state"] == "updated"
+
+
+def test_password_minimum_and_change_revokes_sessions(database):
+    async def exercise():
+        async with client() as owner, client() as second:
+            credentials = {"email": "password-change@example.com", "password": "before08"}
+            register = f"{ACCOUNT_PATH}/register"
+            login = f"{ACCOUNT_PATH}/login"
+            password = f"{ACCOUNT_PATH}/password"
+            me = f"{ACCOUNT_PATH}/me"
+            change = {"current_password": "before08", "new_password": "changed8"}
+            assert (await owner.post(register, headers=HEADERS,
+                                     json={**credentials, "password": "seven77"})).status_code == 422
+            assert (await owner.post(register, headers=HEADERS, json=credentials)).status_code == 201
+            assert (await owner.post(password, headers=HEADERS, json=change)).status_code == 401
+            for session in (owner, second):
+                assert (await session.post(login, headers=HEADERS, json=credentials)).status_code == 200
+
+            assert (await owner.post(password, json=change)).status_code == 403
+            assert (await owner.post(password, headers=HEADERS,
+                                     json={**change, "current_password": "incorrect"})).status_code == 400
+            assert (await owner.post(password, headers=HEADERS,
+                                     json={**change, "new_password": "short77"})).status_code == 422
+            assert (await owner.get(me)).status_code == 200
+
+            assert (await owner.post(password, headers=HEADERS, json=change)).status_code == 204
+            assert (await owner.get(me)).status_code == 401
+            assert (await second.get(me)).status_code == 401
+            assert (await owner.post(login, headers=HEADERS, json=credentials)).status_code == 401
+            assert (await owner.post(login, headers=HEADERS,
+                                     json={**credentials, "password": "changed8"})).status_code == 200
+
+    asyncio.run(exercise())

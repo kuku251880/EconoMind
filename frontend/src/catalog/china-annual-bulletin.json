@@ -1,0 +1,117 @@
+{
+  "schemaVersion": 1,
+  "title": "全国年度统计公报 · 价格、工业与就业",
+  "titleEn": "China annual statistical communiqué · prices, industry and employment",
+  "publisher": "国家统计局",
+  "publisherEn": "National Bureau of Statistics of China",
+  "method": "各年度首次发布的统计公报数值。PPI 与规模以上工业增加值为官方同比口径；工业增加值为现价金额。年度首次公布值可能受基数修订影响，跨年比较请以公报原文为准。",
+  "methodEn": "First-published values from each year's communiqué. PPI and industrial value added growth are the official year-on-year measures; industrial value added is at current prices. First releases can span base revisions; consult the original communiqué for cross-year comparison.",
+  "releases": [
+    {
+      "year": "2024",
+      "date": "2025-02-28",
+      "url": "https://www.stats.gov.cn/zwfwck/sjfb/202502/t20250228_1958817.html",
+      "title": "中华人民共和国2024年国民经济和社会发展统计公报",
+      "titleEn": "Statistical Communiqué on China's 2024 National Economic and Social Development"
+    },
+    {
+      "year": "2025",
+      "date": "2026-02-28",
+      "url": "https://www.stats.gov.cn/sj/zxfb/202602/t20260228_1962662.html",
+      "title": "中华人民共和国2025年国民经济和社会发展统计公报",
+      "titleEn": "Statistical Communiqué on China's 2025 National Economic and Social Development"
+    }
+  ],
+  "series": {
+    "ppi_yoy": {
+      "name": "工业生产者出厂价格 PPI 同比",
+      "nameEn": "Producer price index, year on year",
+      "unit": "%",
+      "unitEn": "%",
+      "values": {
+        "2024": "-2.2",
+        "2025": "-2.6"
+      }
+    },
+    "industrial": {
+      "name": "全部工业增加值",
+      "nameEn": "Industrial value added",
+      "unit": "亿元",
+      "unitEn": "100 million yuan",
+      "values": {
+        "2024": "405442",
+        "2025": "416826"
+      }
+    },
+    "industrial_yoy": {
+      "name": "规模以上工业增加值实际增速",
+      "nameEn": "Industrial value added, real growth",
+      "unit": "%",
+      "unitEn": "%",
+      "values": {
+        "2024": "5.8",
+        "2025": "5.9"
+      }
+    },
+    "unemployment": {
+      "name": "城镇调查失业率全年平均",
+      "nameEn": "Surveyed urban unemployment rate, annual average",
+      "unit": "%",
+      "unitEn": "%",
+      "values": {
+        "2024": "5.1",
+        "2025": "5.2"
+      }
+    },
+    "employment": {
+      "name": "年末全国就业人员",
+      "nameEn": "Employed persons at year end",
+      "unit": "万人",
+      "unitEn": "10 thousand persons",
+      "values": {
+        "2024": "73439",
+        "2025": "72504"
+      }
+    },
+    "investment": {
+      "name": "固定资产投资（不含农户）",
+      "nameEn": "Fixed-asset investment, excluding rural households",
+      "unit": "亿元",
+      "unitEn": "100 million yuan",
+      "values": {
+        "2024": "514374",
+        "2025": "485186"
+      }
+    },
+    "software": {
+      "name": "软件业务收入",
+      "nameEn": "Software business revenue",
+      "unit": "亿元",
+      "unitEn": "100 million yuan",
+      "values": {
+        "2024": "137276",
+        "2025": "154831"
+      }
+    },
+    "software_yoy": {
+      "name": "软件业务收入同比",
+      "nameEn": "Software business revenue, year on year",
+      "unit": "%",
+      "unitEn": "%",
+      "values": {
+        "2024": "10.0",
+        "2025": "13.2"
+      }
+    },
+    "steel": {
+      "name": "粗钢产量",
+      "nameEn": "Crude steel output",
+      "unit": "万吨",
+      "unitEn": "10 thousand tonnes",
+      "values": {
+        "2024": "100509.1",
+        "2025": "96081.2"
+      }
+    }
+  }
+}

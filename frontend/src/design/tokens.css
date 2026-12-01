@@ -1,0 +1,175 @@
+/*
+ * EconoMind Web · Design Tokens
+ * Single source of truth for colour, type, space, radius and depth.
+ * Components must not contain literal colour values.
+ */
+
+:root {
+  color-scheme: light;
+
+  /* ---- Surfaces ------------------------------------------------------- */
+  --eco-canvas: #f8fafc;
+  --eco-surface: #ffffff;
+  --eco-card: #ffffff;
+  --eco-raised: #f1f5f9;
+  --eco-input: #f8fafc;
+  --eco-hover: #f6f8fb;
+
+  /* ---- Lines ---------------------------------------------------------- */
+  --eco-line: #e2e8f0;
+  --eco-line-strong: #cbd5e1;
+
+  /* ---- Text ----------------------------------------------------------- */
+  --eco-text: #0f172a;
+  --eco-text-2: #475569;
+  --eco-muted: #64748b;
+  --eco-faint: #7c8aa0;
+
+  /* ---- Brand ---------------------------------------------------------- */
+  --eco-brand: #4f46e5;
+  --eco-brand-text: #4338ca;
+  --eco-brand-fill: #4f46e5;
+  --eco-brand-soft: rgba(79, 70, 229, 0.07);
+  --eco-ring: #4f46e5;
+
+  /* ---- Semantic ------------------------------------------------------- */
+  --eco-pos: #047857;
+  --eco-neg: #b91c1c;
+  --eco-warn: #b45309;
+  --eco-pos-soft: rgba(4, 120, 87, 0.08);
+  --eco-neg-soft: rgba(185, 28, 28, 0.08);
+
+  /* ---- Depth ---------------------------------------------------------- */
+  --eco-shadow-card: 0 0 0 1px rgba(15, 23, 42, 0.03), 0 1px 2px rgba(15, 23, 42, 0.04);
+  --eco-shadow-pop: 0 0 0 1px rgba(15, 23, 42, 0.05), 0 8px 24px -12px rgba(15, 23, 42, 0.18);
+
+  /* ---- Typography ----------------------------------------------------- */
+  --eco-font: "Inter Variable", "Source Han Sans SC", "Noto Sans SC", "PingFang SC",
+    "Microsoft YaHei", system-ui, sans-serif;
+  --eco-font-mono: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace;
+
+  /* ---- Motion --------------------------------------------------------- */
+  --eco-ease: cubic-bezier(0.23, 1, 0.32, 1);
+  --eco-chart-series: var(--eco-brand);
+  --eco-chart-comparison: #4338ca;
+  --eco-chart-secondary: var(--eco-warn);
+  --eco-chart-axis-size: 11px;
+  --eco-chart-area-opacity: .07;
+  --eco-theme-reveal-duration: 400ms;
+  --eco-theme-reveal-ease: ease-out;
+  --eco-fast: 120ms;
+  --eco-base: 160ms;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --eco-canvas: #0b1120;
+  --eco-surface: #111827;
+  --eco-card: #151e2e;
+  --eco-raised: #1b2637;
+  --eco-input: #0f1727;
+  --eco-hover: rgba(148, 163, 184, 0.06);
+
+  --eco-line: #263244;
+  --eco-line-strong: #33415a;
+
+  --eco-text: #f1f5f9;
+  --eco-text-2: #cbd5e1;
+  --eco-muted: #94a3b8;
+  --eco-faint: #7c8aa0;
+
+  --eco-brand: #818cf8;
+  --eco-brand-text: #a5b4fc;
+  --eco-chart-comparison: #a5b4fc;
+  --eco-brand-fill: #5b57e8;
+  --eco-brand-soft: rgba(129, 140, 248, 0.1);
+  --eco-ring: #818cf8;
+
+  --eco-pos: #34d399;
+  --eco-neg: #f87171;
+  --eco-warn: #fbbf24;
+  --eco-pos-soft: rgba(52, 211, 153, 0.1);
+  --eco-neg-soft: rgba(248, 113, 113, 0.1);
+
+  --eco-shadow-card: none;
+  --eco-shadow-pop: 0 0 0 1px rgba(255, 255, 255, 0.06), 0 18px 48px -24px rgba(0, 0, 0, 0.8);
+}
+
+/*
+ * Map tokens onto Tailwind utilities. "inline" keeps the var() reference at the
+ * use site so theme switching re-resolves every utility without a rebuild.
+ */
+.desktop-workspace {
+  --eco-canvas: #e0f1e9;
+  --eco-card: #f5fbf8;
+  --eco-raised: #f1e9d8;
+  --eco-hover: #eaf5ef;
+  --eco-line: #bcd6cb;
+  --eco-line-strong: #9cbaae;
+  --eco-brand-text: #145b60;
+  --eco-page-width: 75rem;
+  --eco-page-block: 1.75rem;
+  --eco-page-inline: 1.25rem;
+  --eco-inset: 1rem;
+  --eco-page-title: 1.5rem;
+  --eco-weight-heading: 600;
+  --eco-radius-control: .6rem;
+  --eco-radius-inset: .625rem;
+  --eco-radius-panel: 1rem;
+  --eco-border-width: 1px;
+  --eco-desktop-shadow: none;
+  --eco-chart-height: 16rem;
+  --eco-window-close: #b93645;
+  --eco-on-window-close: white;
+}
+
+:root[data-theme="dark"] .desktop-workspace {
+  --eco-canvas: #141c1b;
+  --eco-card: #202b29;
+  --eco-raised: #343025;
+  --eco-hover: #293732;
+  --eco-line: #42534e;
+  --eco-line-strong: #62776e;
+  --eco-brand-text: #9bded0;
+}
+
+@theme inline {
+  --color-canvas: var(--eco-canvas);
+  --color-surface: var(--eco-surface);
+  --color-card: var(--eco-card);
+  --color-raised: var(--eco-raised);
+  --color-input: var(--eco-input);
+  --color-hover: var(--eco-hover);
+
+  --color-line: var(--eco-line);
+  --color-line-strong: var(--eco-line-strong);
+
+  --color-text: var(--eco-text);
+  --color-text-2: var(--eco-text-2);
+  --color-muted: var(--eco-muted);
+  --color-faint: var(--eco-faint);
+
+  --color-brand: var(--eco-brand);
+  --color-brand-text: var(--eco-brand-text);
+  --color-brand-fill: var(--eco-brand-fill);
+  --color-brand-soft: var(--eco-brand-soft);
+  --color-ring: var(--eco-ring);
+
+  --color-pos: var(--eco-pos);
+  --color-neg: var(--eco-neg);
+  --color-warn: var(--eco-warn);
+
+  --font-sans: var(--eco-font);
+  --font-mono: var(--eco-font-mono);
+
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 10px;
+
+  --shadow-card: var(--eco-shadow-card);
+  --shadow-pop: var(--eco-shadow-pop);
+
+  --ease-eco: var(--eco-ease);
+}

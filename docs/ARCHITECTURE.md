@@ -74,3 +74,80 @@ flowchart LR
 - 预测接口复用现有数据集访问规则，按当前筛选范围读取观测值，再调用与 CSV 命令相同的回测逻辑。
 - 每个目标季度仅使用此前连续四期。基线取最近一期，趋势模型用普通最小二乘拟合直线。两种模型在同一组目标上计算 MAE 和 RMSE。
 - 界面展示逐期实际值和预测、误差摘要及趋势图。当最近四期连续时，显示最后观测季度之后一季度的估计，并将它排除在回测误差之外。
+
+## 第八阶段本地 Docker 拓扑
+
+Compose 启动 PostgreSQL、FastAPI 和 Nginx。PostgreSQL 通过命名卷保存数据，FastAPI 在通过数据库健康检查后执行幂等初始化。Nginx 提供构建后的 React 页面，并将 `/api/` 转发给同一 Compose 网络内的 FastAPI。对宿主机仅发布绑定到 `127.0.0.1` 的前端端口。
+
+## Windows 正式桌面架构
+
+根目录 `EconoMind.exe` 由 PyWebView 托管 React，使用 Edge WebView2 渲染。入口、Bridge 与窗口控制位于 `desktop_webview/`。应用读取同目录 INI，并沿用早期 WebView2 工作区的 SQLite 文件名和模板库。
+
+`desktop_webview/core/` 维护 SQLite、数据导入和种子快照、经济指标、预测、报告与在线服务。该层以包内导入连接业务模块；桥接服务在宿主线程上下文中建立独立数据库连接。国家统计局数据使用现有的 `backend/nbs.py` 和发布窗口模块。Web 入口、FastAPI 和 PostgreSQL 继续按各自的部署方式运行。
+
+配置、窗口状态和研究证据由宿主与桌面页协作维护。研究范围固定发布版本、序列和期间，报告从同一范围重读观测。正式包嵌入 Per-Monitor V2 manifest、前端资源与公共种子，用户 SQLite 与私密配置存放在可写工作区。详见 [桌面产品与运行说明](PRODUCT_REQUIREMENTS.md)。
+
+## 2026-11-27 · 经济统计年鉴
+
+原生桌面外壳按任务组织左侧导航。分析页从同一份已筛选序列绘制走势图和观测表；预测图使用独立线型标识模型结果。
+
+## 2026-11-30 · Web 界面重构与前端分层
+
+浏览器端从单页仪表盘改为带路由的应用外壳。新增目录：
+
+- `frontend/src/design/`：设计令牌与元素基线。颜色、字体、间距、圆角、深度只在此定义。
+- `frontend/src/ui/`：无状态通用组件（Page、PageHeader、SectionHeader、Card、EmptyState、Button、
+  Field、TextInput、Select、TextArea、Badge、Status、ScopeBar）。它们只读令牌，不含业务逻辑。
+- `frontend/src/app/`：应用外壳（AppShell、Sidebar、TopBar、CommandPalette、Brand）、模块注册表
+  与 WorkspaceContext。模块注册表是「产品包含哪些模块、各自在哪个路由、完成到什么程度」的唯一来源。
+- `frontend/src/pages/`：九个路由页面。数据、分析、用户页面直接挂载原有业务组件；其余模块先以
+  状态页说明现状并指向已有入口，不展示示例数据。
+- `frontend/src/data/` 与 `frontend/src/lib/`：只读数据访问与格式化。UI 不解析 JSON。
+
+研究范围（数据集、指标、起止期次）由 `WorkspaceContext` 保存，页面切换时保留，与桌面版
+「研究范围在研究页面间保持一致」的既定行为同构。
+
+### Web 与桌面数据源
+
+年度公报数值目前在两处独立维护：
+
+| 位置 | 使用者 | 生效方式 |
+| --- | --- | --- |
+| `frontend/src/catalog/china-annual-bulletin.json` | Web 首页指标带 | Vite 构建时打包进前端 |
+| `desktop_webview/core/datahub.py` 的 `figures` 字典 | Windows 桌面版 | 重新构建 `EconoMind.exe` 后生效 |
+
+两者保存同一批官方数值（PPI、工业增加值、就业、投资、软件收入、粗钢），但互不引用。
+这是本轮有意接受的重复，换取不改动桌面构建。**修改任一处的数值必须同步另一处。**
+
+为避免长期重复，Web 侧把所有读取集中到 `frontend/src/data/overview.ts`：页面只消费
+`MetricSnapshot`，不接触 JSON。将来把该模块换成一次 `GET /api/v1/overview` 即可统一数据源；
+后端则可复用 `desktop_webview/core/datahub.py` 中已有的官方数值，导出为供两端共用的 JSON 快照，
+无需重写增速与占比逻辑。届时删除 `china-annual-bulletin.json` 即可，UI 层不需要改动。
+
+### 路由部署要求
+
+路由使用 History API 的真实路径。静态站点必须把未知路径回退到 `index.html`：
+`frontend/nginx.conf` 已使用 `try_files $uri $uri/ /index.html`，Vite 开发服务器默认行为一致。
+新增其他托管方式时需保留该回退，否则直接访问 `/analysis` 会得到 404。
+
+
+## WebView2 图表加载与窗体边界
+
+桌面 Preview 只在进入经济分析后加载共享 ECharts 渲染器。证据展开复用现有画布实例。原生窗框提供 Windows 缩放命中检测，React 顶栏的颜色和布局由设计令牌控制。
+
+
+### Preview 可视化中心
+
+桌面工作台通过服务适配层取得发布版本快照，共享缓存和周期过滤逻辑，交由 ECharts 渲染器显示。图表按统计口径划分，同一全局时间筛选联动各图。模板版本化配置通过独立 Bridge 接口写入独立 SQLite 文件，业务发布快照维持既有接口。详见 [桌面迁移记录](DESKTOP_MIGRATION.md)。
+
+
+## Preview 原版业务工作流
+
+Preview 对本地用户使用同一套 Store 表结构，在宿主进程中保存当前身份。公开和私有版本的查询复用 SQLite，私有数据由工作区和账号共同限制。角色改变、改密、导入和保存通过独立 Bridge 方法执行。账号切换会清除 React 快照缓存和研究笔记，宿主也会清除导入草稿和模型对话。
+
+分析按数据集版本和序列键重读观测，复用旧版基期、回测和汇总。DeepSeek 只接收公开快照、问题与同范围公开对话。报告、仪表盘和收藏保存研究范围及版本引用。CSV／Excel 导入通过 WinForms 选择本机文件，先校验再确认发布。报告和模板通过原生保存对话框取得目标，在同目录生成后替换。
+
+官方数据检查由宿主后台线程执行，沿用旧版发布窗口、复查间隔和失败退避。管理员负责手动检查、开关与账号权限。调度和导入按版本保存数据。默认使用原 Preview 数据库和模板库，验收通过独立路径运行。
+
+
+Preview 打包复用正式版的 Per-Monitor V2 manifest。Windows 在 WinForms 宿主创建之前应用 DPI 感知，WebView 继续按 DPR 渲染页面和画布。实际显示器切换由 Windows 提供。

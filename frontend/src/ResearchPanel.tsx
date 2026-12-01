@@ -42,7 +42,7 @@ export function ResearchPanel({ filters, canCompare }: { filters: Filters; canCo
   return (
     <section className="panel mt-5 p-5" aria-labelledby="research-title">
       <h2 id="research-title" className="text-lg font-semibold">{t("AI 研究助手", "AI Research Assistant")}</h2>
-      <p className="mt-1 text-sm text-stone-600">
+      <p className="mt-1 text-[12px] text-muted">
         {t("数据集", "Dataset")} #{filters.datasetId} · {filters.start} {t("至", "to")} {filters.end} · {compare ? t("GDP 与 CPI", "GDP and CPI") : t(...indicatorLabels[filters.code])}
       </p>
       <form className="mt-4 space-y-4" onSubmit={submit}>
@@ -57,7 +57,7 @@ export function ResearchPanel({ filters, canCompare }: { filters: Filters; canCo
           </div>
           {canCompare && <label className="flex items-center gap-2 py-3">
             <input type="checkbox" checked={compare} onChange={(event) => { setCompare(event.target.checked); setResult(null) }}
-              className="mt-0 h-4 w-4 accent-[#08715d]" />
+              className="mt-0 h-4 w-4 accent-[var(--eco-brand-fill)]" />
             {t("同时纳入 GDP 和 CPI", "Include both GDP and CPI")}
           </label>}
           <label className="sm:col-span-2">
@@ -69,11 +69,11 @@ export function ResearchPanel({ filters, canCompare }: { filters: Filters; canCo
               required={mode === 'question'}
               rows={3}
               placeholder={mode === 'question' ? t("例如：最新一季度的同比和环比是多少？", "Example: What were year-over-year and quarter-over-quarter growth in the latest quarter?") : t("例如：总结变化幅度与数据局限", "Example: Summarize changes and data limitations")}
-              className="mt-1.5 block w-full rounded-lg border border-[#cdd9d0] bg-white px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#08715d]"
+              className="mt-1.5 block w-full rounded-md border border-line bg-input px-2.5 py-2 text-[13.5px] text-text placeholder:text-faint focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
             />
           </label>
         </fieldset>
-        <p className="text-xs text-stone-600">{t("生成时会向 DeepSeek 发送问题和所选范围的观测值。每次最多 40 个季度。", "Your question and selected observations are sent to DeepSeek. Up to 40 quarters per request.")}</p>
+        <p className="text-[11px] text-faint">{t("生成时会向 DeepSeek 发送问题和所选范围的观测值。每次最多 40 个季度。", "Your question and selected observations are sent to DeepSeek. Up to 40 quarters per request.")}</p>
         <button type="submit" disabled={pending}>{mode === 'question' ? t("生成回答", "Generate answer") : t("生成报告初稿", "Generate report draft")}</button>
       </form>
       {pending && <p className="mt-4 text-sm" role="status">{t("正在整理数据和引用…", "Preparing data and citations…")}</p>}
@@ -89,14 +89,14 @@ export function ResearchPanel({ filters, canCompare }: { filters: Filters; canCo
               <p className="mt-1 whitespace-pre-wrap break-words text-sm leading-relaxed">
                 {section.body}{' '}
                 {[...new Set(section.source_ids)].map((id) => (
-                  <a key={id} href={`#${sourcePrefix}-${id}`} className="mr-1 text-[#075947] underline">[{id}]</a>
+                  <a key={id} href={`#${sourcePrefix}-${id}`} className="mr-1 text-brand-text underline">[{id}]</a>
                 ))}
               </p>
             </div>
           ))}
           <div>
             <h3 className="font-semibold">{t("数据引用", "Citations")}</h3>
-            <ul className="mt-2 space-y-1 text-sm text-stone-700">
+            <ul className="mt-2 space-y-1 text-[12.5px] text-text-2">
               {result.sources.map((source) => (
                 <li key={source.id} id={`${sourcePrefix}-${source.id}`} className="break-words">
                   [{source.id}] {t("数据集", "Dataset")} #{source.dataset_id} · {source.source} · {t(...indicatorLabels[source.code])} · {source.first_period} {t("至", "to")} {source.last_period} · {displayUnit(source.unit, t)}{' '}
@@ -104,7 +104,7 @@ export function ResearchPanel({ filters, canCompare }: { filters: Filters; canCo
                     href={`/api/v1/datasets/${source.dataset_id}/indicators/${source.code}/series?${new URLSearchParams({
                       start: source.first_period, end: source.last_period,
                     })}`}
-                    target="_blank" rel="noopener noreferrer" className="text-[#075947] underline"
+                    target="_blank" rel="noopener noreferrer" className="text-brand-text underline"
                   >{t("查看观测值", "View observations")}</a>
                 </li>
               ))}

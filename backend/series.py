@@ -39,6 +39,14 @@ catalog_versions = Table(
     Column("created_at", DateTime(timezone=True), nullable=False, server_default=text("now()")),
     UniqueConstraint("topic", "checksum"),
 )
+catalog_checks = Table(
+    "catalog_checks", metadata,
+    Column("topic", String(12), primary_key=True),
+    Column("started_at", DateTime(timezone=True), nullable=False),
+    Column("finished_at", DateTime(timezone=True)),
+    Column("state", String(12), nullable=False),
+    Column("trigger", String(12), nullable=False),
+)
 dataset_versions = Table(
     "dataset_versions", metadata,
     Column("dataset_id", ForeignKey("datasets.id"), primary_key=True),

@@ -60,7 +60,7 @@ export function ComparisonPanel({ filters, primary, codes }: {
         <option value="share">{t('占 GDP 比重', 'Share of GDP')}</option>
       </select></label>}
     </div>
-    {hasGDP && <p className="text-sm text-stone-600">{t('占比 = 本指标金额 ÷ 同一数据集当季 GDP × 100%。缺少金额或有效分母时显示 —。', 'Share = indicator amount / GDP for the same dataset and quarter × 100%. A dash marks an unavailable amount or denominator.')}</p>}
+    {hasGDP && <p className="text-[12px] text-muted">{t('占比 = 本指标金额 ÷ 同一数据集当季 GDP × 100%。缺少金额或有效分母时显示 —。', 'Share = indicator amount / GDP for the same dataset and quarter × 100%. A dash marks an unavailable amount or denominator.')}</p>}
     {error ? <p role="alert">{t(...error)}</p> : !loaded ? <p role="status">{t('正在读取对比数据…', 'Loading comparison…')}</p> : <>
       {(first.length > 0 || second.length > 0) && <Suspense fallback={null}>
         <SeriesChart points={first} unit={unit} name={name(primary.code)} label={t('指标对比', 'Indicator comparison')}

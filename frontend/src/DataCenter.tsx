@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
-import { checkCatalog, errorMessage, getCatalogVersion, importCatalogVersion, listCatalogVersions, uploadDataset } from './api'
+import { catalogCheckStatus, checkCatalog, errorMessage, getCatalogVersion, importCatalogVersion, listCatalogVersions, uploadDataset } from './api'
 import type { CatalogSnapshot, CatalogVersion, Filters, IndicatorCode } from './api'
 import { catalog, categories, matches } from './catalog'
 import type { CatalogEntry, Category } from './catalog'
@@ -51,13 +51,13 @@ function Preview({ entry, busy, setBusy, onImported, versionId }: ImportProps & 
   }
 
   return <section className="panel min-w-0 p-5 sm:p-6" aria-labelledby="preview-title">
-    <p className="text-sm font-medium text-[#37694f]">{t(...entry.kind)} · {t(...entry.publisher)}</p>
+    <p className="text-[11.5px] font-medium text-brand-text">{t(...entry.kind)} · {t(...entry.publisher)}</p>
     <h2 id="preview-title" className="mt-2 text-2xl font-semibold">{t(...entry.title)}</h2>
-    <p className="mt-3 text-sm leading-relaxed text-stone-700">{t(...entry.method)}</p>
-    {entry.id === 'china-info-services' && <p className="mt-2 text-sm text-stone-600">{t(
+    <p className="mt-3 text-[12.5px] leading-relaxed text-text-2">{t(...entry.method)}</p>
+    {entry.id === 'china-info-services' && <p className="mt-2 text-[12px] text-muted">{t(
       '信息传输、软件和信息技术服务业属于第三产业，第三产业金额已包含该行业。',
       'The tertiary industry total already includes information transmission, software and IT services.')}</p>}
-    {entry.releases && <details className="mt-3 text-sm">
+    {entry.releases && <details className="mt-3 text-[12.5px]">
       <summary className="cursor-pointer font-semibold">{monthly ? t('逐月原表与发布日期', 'Monthly sources and release dates') : t('逐季来源与发布日期', 'Quarterly sources and release dates')}</summary>
       <ul className="mt-2 flex flex-wrap gap-x-5 gap-y-2">{entry.releases.filter(r => r.period >= start && r.period <= end).map(({period, date, url}) =>
         <li key={period}><a className="underline" href={url} target="_blank" rel="noreferrer">{period} · {date}</a>{versionId && <a className="ml-2 underline" target="_blank" rel="noreferrer"
@@ -77,17 +77,17 @@ function Preview({ entry, busy, setBusy, onImported, versionId }: ImportProps & 
     </fieldset>
     <div className="my-5 flex flex-wrap items-center gap-3">
       <button type="button" disabled={busy} onClick={importSelection}>{busy ? t('正在导入…', 'Importing…') : t('导入并分析', 'Import and analyze')}</button>
-      <a className="secondary-button rounded-lg px-4 py-3 text-sm font-semibold" download={filename}
+      <a className="secondary-button rounded-lg px-4 py-3 text-[12.5px] font-semibold" download={filename}
         href={'data:text/csv;charset=utf-8,' + encodeURIComponent(csv)}>{t('下载 CSV', 'Download CSV')}</a>
     </div>
-    {retailBasis(code) && <p className="mb-3 text-sm text-stone-600">{t('下载和导入包含所选季度的累计与当季两组数据。', 'Downloads and imports include both YTD and quarter-only data for the selected quarters.')}</p>}
+    {retailBasis(code) && <p className="mb-3 text-[12px] text-muted">{t('下载和导入包含所选季度的累计与当季两组数据。', 'Downloads and imports include both YTD and quarter-only data for the selected quarters.')}</p>}
     <h3 className="font-semibold">{t('数据预览', 'Data preview')} · {t(...indicatorLabels[code])} ({unit(code)})</h3>
     {error && <p role="alert" className="mt-2 text-red-800">{t(...error)}</p>}
     {points.length > 0 && <Suspense fallback={<p role="status">{t('正在加载趋势图…', 'Loading chart…')}</p>}>
       <SeriesChart points={points} unit={unit(code)} name={t(...indicatorLabels[code])} />
     </Suspense>}
-    {retailBasis(code) ? <RetailTable code={code} rows={rows} official releases={entry.releases} /> : <div className="overflow-x-auto"><table className="w-full text-left text-sm tabular-nums" aria-label={t('预览明细', 'Preview observations')}>
-      <thead className="bg-[#eef3ee]"><tr>{[monthly ? t('月份','Month') : t('季度','Quarter'), t('指标','Indicator'), t('数值','Value'), t('单位','Unit')].map(label =>
+    {retailBasis(code) ? <RetailTable code={code} rows={rows} official releases={entry.releases} /> : <div className="overflow-x-auto"><table className="w-full text-left text-[12.5px] tabular-nums" aria-label={t('预览明细', 'Preview observations')}>
+      <thead><tr>{[monthly ? t('月份','Month') : t('季度','Quarter'), t('指标','Indicator'), t('数值','Value'), t('单位','Unit')].map(label =>
         <th key={label} scope="col">{label}</th>)}</tr></thead>
       <tbody>{rows.map(r => <tr key={r.period + r.code}><th scope="row">{r.period}</th><td>{t(...indicatorLabels[r.code])}</td><td>{r.value}</td><td>{unit(r.code)}</td></tr>)}</tbody>
     </table></div>}
@@ -98,6 +98,8 @@ function VersionedPreview({ entry, ...props }: ImportProps & { entry: CatalogEnt
   const { t } = useLanguage()
   const [versions, setVersions] = useState<CatalogVersion[]>([])
   const [selected, setSelected] = useState<number>()
+  const versionId = selected ?? versions[0]?.id
+  const [lastAttempt, setLastAttempt] = useState<Awaited<ReturnType<typeof catalogCheckStatus>>['attempt']>(null)
   const [snapshot, setSnapshot] = useState<{ id: number; data: CatalogSnapshot }>()
   const [notice, setNotice] = useState<UiText>()
   const [error, setError] = useState<UiText>()
@@ -106,20 +108,45 @@ function VersionedPreview({ entry, ...props }: ImportProps & { entry: CatalogEnt
   useEffect(() => {
     const controller = new AbortController()
     listCatalogVersions(entry.id, controller.signal)
-      .then(list => { setVersions(list); setSelected(list[0]?.id) })
+      .then(setVersions)
       .catch(reason => { if (!controller.signal.aborted) setError(errorMessage(reason)) })
       .finally(() => { if (!controller.signal.aborted) setPending(false) })
     return () => controller.abort()
   }, [entry.id])
 
   useEffect(() => {
-    if (selected === undefined) return
     const controller = new AbortController()
-    getCatalogVersion(entry.id, selected, controller.signal)
-      .then(data => { if (!controller.signal.aborted) setSnapshot({ id: selected, data }) })
+    let knownHead: number | null | undefined
+    let timer: number
+    async function poll() {
+      try {
+        const status = await catalogCheckStatus(entry.id, controller.signal)
+        if (controller.signal.aborted) return
+        setLastAttempt(status.attempt)
+        if (status.latest_id !== null && status.latest_id !== knownHead) {
+          const list = await listCatalogVersions(entry.id, controller.signal)
+          if (controller.signal.aborted) return
+          knownHead = list[0]?.id
+          setVersions(list)
+        }
+      } catch {
+        // The manual check still reports errors, and the status poll can resume after reconnecting.
+      } finally {
+        if (!controller.signal.aborted) timer = window.setTimeout(poll, 15000)
+      }
+    }
+    void poll()
+    return () => { controller.abort(); window.clearTimeout(timer) }
+  }, [entry.id])
+
+  useEffect(() => {
+    if (versionId === undefined) return
+    const controller = new AbortController()
+    getCatalogVersion(entry.id, versionId, controller.signal)
+      .then(data => { if (!controller.signal.aborted) setSnapshot({ id: versionId, data }) })
       .catch(reason => { if (!controller.signal.aborted) setError(errorMessage(reason)) })
     return () => controller.abort()
-  }, [entry.id, selected])
+  }, [entry.id, versionId])
 
   async function check() {
     setError(undefined)
@@ -129,7 +156,7 @@ function VersionedPreview({ entry, ...props }: ImportProps & { entry: CatalogEnt
       const result = await checkCatalog(entry.id)
       const list = await listCatalogVersions(entry.id)
       setVersions(list)
-      setSelected(result.id)
+      setSelected(undefined)
       setNotice(result.changed
         ? [`已保存新版本 #${result.id}，截至 ${result.end}。`, `Saved version #${result.id}, through ${result.end}.`]
         : [`已检查，截至 ${result.end}，无变更。`, `Checked through ${result.end}. No changes.`])
@@ -140,20 +167,27 @@ function VersionedPreview({ entry, ...props }: ImportProps & { entry: CatalogEnt
     }
   }
 
-  const current = snapshot?.id === selected ? snapshot : undefined
+  const current = snapshot?.id === versionId ? snapshot : undefined
   return <div className="min-w-0 space-y-4">
     <section className="panel flex flex-wrap items-end gap-3 p-4">
       <label>{t('版本历史', 'Version history')}
-        <select aria-label={t('版本历史', 'Version history')} value={selected ?? ''} disabled={pending || props.busy || !versions.length}
-          onChange={e => { setError(undefined); setSelected(Number(e.target.value)) }}>
+        <select aria-label={t('版本历史', 'Version history')} value={versionId ?? ''} disabled={pending || props.busy || !versions.length}
+          onChange={e => { setError(undefined); setSelected(Number(e.target.value) === versions[0]?.id ? undefined : Number(e.target.value)) }}>
           {versions.map(v => <option key={v.id} value={v.id}>#{v.id} · {v.end} · {v.created_at.slice(0, 10)}</option>)}
         </select>
       </label>
-      <button type="button" onClick={check} disabled={pending || props.busy}>
+      <button type="button" onClick={check} disabled={pending || props.busy || (lastAttempt?.state === 'checking' && Date.now() - Date.parse(lastAttempt.started_at) < 10 * 60 * 1000)}>
         {pending ? t('正在检查…', 'Checking…') : t('立即检查', 'Check now')}
       </button>
-      {notice && <p className="w-full text-sm" role="status">{t(...notice)}</p>}
-      {error && <p className="w-full text-sm text-red-800" role="alert">{t(...error)}</p>}
+      {lastAttempt?.state === 'checking' && !pending && <p className="w-full text-[12.5px]" role="status">{t('后台正在检查官方发布…', 'Checking official releases in the background…')}</p>}
+      {lastAttempt?.finished_at && <p className="w-full text-[12.5px] text-muted">
+        {t('上次检查', 'Last checked')} {new Date(lastAttempt.finished_at).toLocaleString()} · {{
+          updated: t('已更新', 'Updated'), unchanged: t('无变更', 'No changes'),
+          failed: t('检查失败，保留现有版本', 'Check failed; existing version preserved'), checking: '',
+        }[lastAttempt.state]}
+      </p>}
+      {notice && <p className="w-full text-[12.5px]" role="status">{t(...notice)}</p>}
+      {error && <p className="w-full text-[12.5px] text-red-800" role="alert">{t(...error)}</p>}
     </section>
     {current ? <Preview key={current.id} entry={{ ...entry, ...current.data }} versionId={current.id} {...props} />
       : <Preview entry={entry} {...props} busy={true} />}
@@ -180,12 +214,12 @@ export function DataCenter(props: ImportProps) {
           {(Object.keys(categories) as Category[]).map(key => <option key={key} value={key}>{t(...categories[key])}</option>)}
         </select>
       </label>
-      <p className="my-4 text-sm text-stone-600" role="status">{t(`${results.length} 套数据`, `${results.length} dataset${results.length === 1 ? '' : 's'}`)}</p>
+      <p className="my-4 text-[12.5px] text-muted" role="status">{t(`${results.length} 套数据`, `${results.length} dataset${results.length === 1 ? '' : 's'}`)}</p>
       <div className="grid gap-2">{results.map(item =>
         <button key={item.id} type="button" disabled={props.busy} className="catalog-choice" aria-pressed={active?.id === item.id}
           onClick={() => setSelected(item.id)}>
           <span className="block font-semibold">{t(...item.title)}</span>
-          <span className="mt-1 block text-xs font-normal">{t(...item.kind)} · {item.rows[0].period} – {item.rows.at(-1)!.period}</span>
+          <span className="mt-1 block text-[11px] font-normal">{t(...item.kind)} · {item.rows[0].period} – {item.rows.at(-1)!.period}</span>
         </button>)}</div>
     </aside>
     {active ? active.releases ? <VersionedPreview key={active.id} entry={active} {...props} />

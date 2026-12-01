@@ -9,6 +9,7 @@ from sqlalchemy.exc import OperationalError
 
 from backend.accounts import find_account, require_database, router as accounts_router
 from backend.catalog_routes import release_info, router as catalog_router
+from backend.catalog_scheduler import catalog_lifespan
 from backend.dataset_routes import router as datasets_router
 from backend.forecast_routes import router as forecast_router
 from backend.research import router as research_router
@@ -20,7 +21,7 @@ class Indicator(BaseModel):
     name: str
 
 
-app = FastAPI(title="EconoMind API", max_body_size=2 * 1024 * 1024 + 65536)
+app = FastAPI(title="EconoMind API", max_body_size=2 * 1024 * 1024 + 65536, lifespan=catalog_lifespan)
 app.include_router(accounts_router)
 app.include_router(datasets_router)
 app.include_router(catalog_router)

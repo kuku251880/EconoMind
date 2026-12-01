@@ -66,7 +66,7 @@ export function RetailAnalysis({ filters, primary }: { filters: Filters; primary
   const unit = displayUnit(primary.unit, t)
   return <section className="panel my-5 min-w-0 p-5" aria-labelledby="retail-title">
     <h2 className="text-lg font-semibold" id="retail-title">{t(...indicatorLabels[primary.code])} ({unit})</h2>
-    <p className="my-2 text-sm text-stone-600">{official ? t(...retailMethod) : primary.source}</p>
+    <p className="my-2 text-[12px] text-muted">{official ? t(...retailMethod) : primary.source}</p>
     {primary.points.length > 0 && <Suspense fallback={null}>
       <SeriesChart points={primary.points} name={t(...indicatorLabels[primary.code])} unit={unit} />
     </Suspense>}

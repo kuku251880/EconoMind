@@ -172,7 +172,7 @@ try {
                 $apiLog = Join-Path $logs 'backend.err.log'
                 $api = Start-Process -FilePath $python -WorkingDirectory $project -ArgumentList @(
                     '-m','uvicorn','backend.main:app','--host','127.0.0.1','--port','8000'
-                ) -WindowStyle Hidden -RedirectStandardOutput (Join-Path $logs 'backend.out.log') -RedirectStandardError $apiLog -PassThru
+                ) -WindowStyle Hidden -Environment @{ ECONOMIND_CATALOG_AUTO_CHECK = '1' } -RedirectStandardOutput (Join-Path $logs 'backend.out.log') -RedirectStandardError $apiLog -PassThru
                 Wait-Http 'http://127.0.0.1:8000/openapi.json' 'EconoMind API' $api $apiLog
             }
         } finally {

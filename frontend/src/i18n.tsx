@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
+import { Languages } from 'lucide-react'
 
 export type UiText = readonly [zh: string, en: string]
 type Language = 'zh' | 'en'
@@ -22,7 +23,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   })
   useEffect(() => {
     document.documentElement.lang = language === 'zh' ? 'zh-CN' : 'en'
-    document.title = language === 'zh' ? 'EconoMind | 经济指标' : 'EconoMind | Economic Indicators'
+    document.title = language === 'zh' ? 'EconoMind · 经济智能工作台' : 'EconoMind · Economic intelligence workspace'
     try {
       localStorage.setItem(storageKey, language)
     } catch {
@@ -30,9 +31,9 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     }
   }, [language])
 
-  const t: Translate = (zh, en) => language === 'zh' ? zh : en
+  const t: Translate = (zh, en) => (language === 'zh' ? zh : en)
   return (
-    <LanguageContext.Provider value={{ language, t, toggle: () => setLanguage((value) => value === 'zh' ? 'en' : 'zh') }}>
+    <LanguageContext.Provider value={{ language, t, toggle: () => setLanguage((value) => (value === 'zh' ? 'en' : 'zh')) }}>
       {children}
     </LanguageContext.Provider>
   )
@@ -42,12 +43,21 @@ export function useLanguage() {
   return useContext(LanguageContext)
 }
 
-export function LanguageToggle() {
-  const { t, toggle } = useLanguage()
+export function LanguageToggle({ compact = false }: { compact?: boolean }) {
+  const { t, toggle, language } = useLanguage()
+  const label = t('切换到英文', '切换到简体中文')
   return (
-    <button type="button" className="secondary-button px-3" onClick={toggle}
-      aria-label={t('切换到英文', 'Switch to Simplified Chinese')}>
-      <span lang={t('en', 'zh-CN')}>{t('English', '简体中文')}</span>
+    <button
+      type="button"
+      onClick={toggle}
+      aria-label={label}
+      title={label}
+      className="grid h-8 w-8 place-items-center rounded-md border border-line bg-transparent text-muted transition-colors duration-150 hover:border-line-strong hover:text-text"
+    >
+      <span className="grid place-items-center" aria-hidden="true">
+        <Languages size={15} strokeWidth={1.7} />
+      </span>
+      <span className="sr-only">{language === 'zh' ? 'EN' : '中'}</span>
     </button>
   )
 }

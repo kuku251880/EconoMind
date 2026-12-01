@@ -7,3 +7,10 @@ __pycache__/
 
 frontend/node_modules/
 frontend/dist/
+
+.venv-desktop/
+desktop_webview/build/
+desktop_webview/dist/
+desktop_webview/**/__pycache__/
+dist/
+/frontend/dist-desktop/

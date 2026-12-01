@@ -1,0 +1,61 @@
+/* EconoMind Web · element baseline. Layout primitives only. */
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--eco-canvas);
+  color: var(--eco-text);
+  font-family: var(--eco-font);
+  font-size: 14px;
+  line-height: 1.5;
+  font-feature-settings: "cv05" 1, "cv11" 1;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+/* Numbers in this product are data: they must never shift horizontally. */
+.eco-num,
+table,
+time {
+  font-variant-numeric: tabular-nums;
+}
+
+/* The outline follows the element's own radius; it must not change it. */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--eco-ring);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: var(--eco-brand-soft);
+  color: var(--eco-text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* A restrained 32px graph-paper field. Only used behind brand panels. */
+.eco-paper {
+  background-image:
+    linear-gradient(to right, var(--eco-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--eco-line) 1px, transparent 1px);
+  background-size: 32px 32px;
+  opacity: 0.55;
+}
+
+.eco-scroll-thin {
+  scrollbar-width: thin;
+  scrollbar-color: var(--eco-line-strong) transparent;
+}

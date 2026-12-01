@@ -30,7 +30,7 @@ export function PriceAnalysis({ filters, primary }: { filters: Filters; primary:
 
   return <section className="panel min-w-0 p-5" aria-labelledby="price-title">
     <h2 id="price-title" className="text-lg font-semibold">{chartTitle}</h2>
-    <p className="mt-2 text-sm text-stone-600">{official ? t(...priceEntry.method) : primary.source}</p>
+    <p className="mt-2 text-[12px] text-muted">{official ? t(...priceEntry.method) : primary.source}</p>
     {primary.points.length > 0 && <Suspense fallback={null}><SeriesChart points={primary.points} name={chartTitle} unit={unit} /></Suspense>}
     {error && <p role="alert">{t(...error)}</p>}
     {loading && <p role="status">{t('正在加载月度指标…', 'Loading monthly indicators…')}</p>}

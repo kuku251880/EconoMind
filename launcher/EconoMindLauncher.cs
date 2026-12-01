@@ -1,11 +1,11 @@
-﻿using System;
+using System;
 using System.Diagnostics;
 using System.IO;
 
 internal static class EconoMindLauncher
 {
     // From the project root, rebuild with PowerShell:
-    // & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:exe /out:EconoMind.exe launcher\EconoMindLauncher.cs
+    // & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:exe /out:EconoMind-WebLauncher.exe launcher\EconoMindLauncher.cs
     private static string FindPowerShell()
     {
         string[] standardDirectories = {

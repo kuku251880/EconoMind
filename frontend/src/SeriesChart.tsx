@@ -1,80 +1,108 @@
-import { LineChart } from 'echarts/charts'
+import { useDarkTheme } from './ThemeToggle'
+import { BarChart, LineChart, type BarSeriesOption, type LineSeriesOption } from 'echarts/charts'
 import { GridComponent, LegendComponent, TooltipComponent } from 'echarts/components'
-import { init, use } from 'echarts/core'
+import { init, use, type EChartsType } from 'echarts/core'
 import { CanvasRenderer } from 'echarts/renderers'
-import { useEffect, useRef } from 'react'
-import type { SeriesPoint } from './api'
+import { useLayoutEffect, useMemo, useRef } from 'react'
 import { useLanguage } from './i18n'
+import { ChartState } from './ChartState'
+import { chartTimeline, type ChartKind, type ChartPoint } from './visualization/periods'
 
-use([LineChart, GridComponent, LegendComponent, TooltipComponent, CanvasRenderer])
+use([BarChart, LineChart, GridComponent, LegendComponent, TooltipComponent, CanvasRenderer])
 
-type ChartPoint = Pick<SeriesPoint, 'period' | 'value'>
-
-export default function SeriesChart({ points, unit, name, label, comparisons }: {
+type ChartProps = {
   points: ChartPoint[]
   unit: string
   name: string
   label?: string
+  kind?: ChartKind
+  showLegend?: boolean
+  domain?: { start: number; end: number }
+  onPeriodSelect?: (period: string, seriesIndex: number) => void
   comparisons?: { name: string; points: ChartPoint[] }[]
-}) {
-  const { t } = useLanguage()
-  const container = useRef<HTMLDivElement>(null)
+}
 
-  useEffect(() => {
-    if (!container.current) return
-    const chart = init(container.current)
-    const firstPoint = points[0] ?? comparisons?.find(series => series.points.length)?.points[0]
-    const monthly = firstPoint?.period.length === 7 && !firstPoint.period.includes('-Q')
-    const periodsPerYear = monthly ? 12 : 4
-    const periodIndex = (period: string) => Number(period.slice(0, 4)) * periodsPerYear
-      + Number(monthly ? period.slice(-2) : period.at(-1)) - 1
-    const samples = new Map(points.map((point) => [periodIndex(point.period), Number(point.value)]))
-    const ranges = [points, ...(comparisons ?? []).map(series => series.points)].filter(series => series.length)
-    if (!ranges.length) { chart.dispose(); return }
-    const start = Math.min(...ranges.map(series => periodIndex(series[0].period)))
-    const end = Math.max(...ranges.map(series => periodIndex(series.at(-1)!.period)))
-    const timeline = Array.from({ length: end - start + 1 }, (_, offset) => start + offset)
-    chart.setOption({
+export default function SeriesChart(props: ChartProps) {
+  const { t } = useLanguage()
+  return props.points.length || props.comparisons?.some(series => series.points.length)
+    ? <SeriesCanvas {...props} />
+    : <ChartState message={t('所选范围没有观测。','No observations in the selected range.')} />
+}
+
+function SeriesCanvas({ points, unit, name, label, kind, showLegend, domain, comparisons, onPeriodSelect }: ChartProps) {
+  const { t } = useLanguage()
+  const dark = useDarkTheme()
+  const container = useRef<HTMLDivElement>(null)
+  const instance = useRef<EChartsType | null>(null)
+  const selection = useRef(onPeriodSelect)
+  const timeline = useMemo(() => chartTimeline([points, ...(comparisons ?? []).map(series => series.points)], domain),
+    [points, comparisons, domain])
+
+  useLayoutEffect(() => { selection.current = onPeriodSelect }, [onPeriodSelect])
+
+  useLayoutEffect(() => {
+    const node = container.current!
+    const chart = init(node)
+    instance.current = chart
+    chart.on('click', 'series', event => {
+      if (typeof event.value === 'number' && event.name && event.seriesIndex !== undefined) {
+        selection.current?.(event.name, event.seriesIndex)
+      }
+    })
+    const observer = new ResizeObserver(() => chart.resize())
+    observer.observe(node)
+    return () => {
+      observer.disconnect()
+      chart.dispose()
+      instance.current = null
+    }
+  }, [])
+
+  useLayoutEffect(() => {
+    const style = getComputedStyle(container.current!)
+    const token = (name: string) => style.getPropertyValue(name).trim()
+    const palette = ['--eco-chart-series', '--eco-chart-comparison', '--eco-chart-secondary'].map(token)
+    const muted = token('--eco-muted')
+    const line = token('--eco-line')
+    const axisSize = parseFloat(token('--eco-chart-axis-size'))
+    const areaOpacity = parseFloat(token('--eco-chart-area-opacity'))
+    const legend = showLegend ?? Boolean(comparisons?.length)
+    const series = [name, ...(comparisons ?? []).map(item => item.name)].map((label, index): LineSeriesOption | BarSeriesOption => {
+      const color = palette[index % palette.length]
+      const base = { id: (kind ?? "legacy") + ":" + index, name: label, data: timeline.values[index], itemStyle: { color } }
+      if (kind === 'bar') return { ...base, type: 'bar', barMaxWidth: 34 }
+      return {
+        ...base, type: 'line', symbolSize: index === 0 ? 6 : 4, connectNulls: false,
+        lineStyle: { width: index === 0 ? 2 : 1.5, type: index === 0 ? 'solid' : index === 1 ? 'dashed' : 'dotted' },
+        areaStyle: kind === 'area' || (!kind && index === 0 && !comparisons) ? { color, opacity: areaOpacity } : undefined,
+      }
+    })
+    instance.current?.setOption({
+      backgroundColor: 'transparent',
       animation: false,
-      grid: { left: 20, right: 20, top: comparisons ? 45 : 18, bottom: 14, containLabel: true },
-      legend: comparisons ? { top: 5, type: 'scroll' } : undefined,
-      tooltip: { trigger: 'axis', renderMode: 'richText' },
+      grid: { left: 20, right: 20, top: legend ? 45 : 18, bottom: 14, containLabel: true },
+      legend: { show: legend, top: 5, type: 'scroll', textStyle: { color: muted, fontSize: axisSize },
+        pageTextStyle: { color: muted }, itemWidth: 14, itemHeight: 8 },
+      tooltip: {
+        trigger: 'axis', renderMode: 'richText', backgroundColor: token('--eco-card'),
+        borderColor: token('--eco-line-strong'), borderWidth: 1,
+        textStyle: { color: token('--eco-text'), fontSize: 12 }, padding: [8, 10],
+        valueFormatter: (value: unknown) => value == null || value === '-' ? '—' : String(value) + ' ' + unit,
+      },
       xAxis: {
-        type: 'category',
-        boundaryGap: timeline.length === 1,
-        data: timeline.map((quarter) => `${String(Math.floor(quarter / periodsPerYear)).padStart(4, '0')}-${monthly ? String(quarter % 12 + 1).padStart(2, '0') : 'Q' + (quarter % 4 + 1)}`),
-        axisLabel: { color: '#5f7069', hideOverlap: true },
-        axisLine: { lineStyle: { color: '#cedbd3' } },
+        type: 'category', boundaryGap: kind === 'bar' || timeline.labels.length === 1, data: timeline.labels,
+        axisLabel: { color: muted, fontSize: axisSize, hideOverlap: true, autoRotate: false },
+        axisLine: { lineStyle: { color: line } }, axisTick: { show: false },
       },
       yAxis: {
-        type: 'value',
-        scale: true,
-        axisLabel: { color: '#5f7069', hideOverlap: true },
-        splitLine: { lineStyle: { color: '#e3ebe5', type: 'dashed' } },
+        type: 'value', scale: kind !== 'bar' && kind !== 'area',
+        axisLabel: { color: muted, fontSize: axisSize, hideOverlap: true },
+        splitLine: { lineStyle: { color: line, type: 'dashed' } },
       },
-      series: [{
-        name, type: 'line', data: timeline.map((quarter) => samples.get(quarter) ?? null),
-        symbolSize: 8, itemStyle: { color: '#087f68' }, lineStyle: { width: 3 },
-        areaStyle: comparisons ? undefined : { color: 'rgba(8, 127, 104, 0.09)' },
-      }, ...(comparisons ?? []).map((comparison, index) => {
-        const values = new Map(comparison.points.map((point) => [periodIndex(point.period), Number(point.value)]))
-        const color = index === 0 ? '#536a9e' : '#a55019'
-        return {
-          name: comparison.name,
-          type: 'line',
-          data: timeline.map((quarter) => values.get(quarter) ?? null),
-          itemStyle: { color },
-          lineStyle: { width: 2, type: index === 0 ? 'dashed' : 'dotted' },
-        }
-      })],
-    })
-    const resize = new ResizeObserver(() => chart.resize())
-    resize.observe(container.current)
-    return () => {
-      resize.disconnect()
-      chart.dispose()
-    }
-  }, [points, name, comparisons])
+      series,
+    }, { replaceMerge: ['series', 'legend'] })
+  }, [timeline, name, unit, comparisons, kind, showLegend, dark])
 
-  return <div ref={container} className="h-72 w-full sm:h-88" role="img" aria-label={t(`${label ?? name + "趋势"}，单位${unit}`, `${label ?? name + " trend"}, in ${unit}`)} />
+  return <div ref={container} className="h-64 w-full sm:h-80" role="img"
+    aria-label={t(`${label ?? name + '趋势'}，单位${unit}`, `${label ?? name + ' trend'}, in ${unit}`)} />
 }

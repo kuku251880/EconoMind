@@ -1,153 +1,319 @@
 @import "tailwindcss";
+@import "./design/tokens.css";
+@import "./design/base.css";
 
+/*
+ * ---------------------------------------------------------------------------
+ * Transitional layer.
+ *
+ * These classes style the pages that have not been migrated to the new UI kit
+ * yet (data center, analysis workspace and their panels). They now read from
+ * design tokens instead of hard-coded hex values, which also replaces the old
+ * per-selector dark-mode patch list. Every rule here is scheduled for removal
+ * as each page moves to the components in src/ui.
+ * ---------------------------------------------------------------------------
+ */
+
+@layer components {
+  .panel {
+    border: 1px solid var(--eco-line);
+    border-radius: 8px;
+    background: var(--eco-card);
+    box-shadow: var(--eco-shadow-card);
+  }
+
+  .metric {
+    border-top: 3px solid var(--eco-line-strong);
+    padding: 20px;
+  }
+  .metric:first-child {
+    border-top-color: var(--eco-brand);
+    background: var(--eco-brand-soft);
+  }
+
+  .notice {
+    padding: 24px 20px;
+    font-size: 13.5px;
+    color: var(--eco-text-2);
+  }
+
+  .section-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 20px 20px 8px;
+  }
+  .section-heading h2 {
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  .section-heading p {
+    margin-top: 4px;
+    font-size: 12.5px;
+    color: var(--eco-muted);
+  }
+
+  .series-key {
+    display: inline-flex;
+    align-items: center;
+    border-radius: 4px;
+    background: var(--eco-brand-soft);
+    padding: 3px 8px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--eco-brand-text);
+  }
+
+  .secondary-button {
+    background: transparent;
+    border: 1px solid var(--eco-line);
+    color: var(--eco-text-2);
+  }
+  .secondary-button:hover {
+    background: var(--eco-hover);
+    border-color: var(--eco-line-strong);
+    color: var(--eco-text);
+  }
+
+  .workspace-width {
+    width: min(100% - 2rem, 76rem);
+    margin-inline: auto;
+  }
+
+  .library-grid {
+    display: grid;
+    gap: 16px;
+    align-items: start;
+  }
+  .query-fields,
+  .import-fields {
+    display: grid;
+    gap: 14px;
+    align-items: end;
+  }
+  .import-fields {
+    padding: 10px 20px 20px;
+  }
+  .history-list {
+    max-height: 17rem;
+    overflow-y: auto;
+  }
+
+  .data-views {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 2px;
+    margin-bottom: 16px;
+    padding: 3px;
+    border-radius: 8px;
+    background: var(--eco-raised);
+  }
+  .data-views button {
+    background: transparent;
+    color: var(--eco-muted);
+    border: 0;
+    padding-inline: 14px;
+    font-weight: 500;
+  }
+  .data-views button:hover {
+    color: var(--eco-text);
+  }
+  .data-views button[aria-pressed="true"] {
+    background: var(--eco-card);
+    color: var(--eco-text);
+    box-shadow: var(--eco-shadow-card);
+  }
+
+  .catalog-choice {
+    height: auto;
+    padding: 12px 14px;
+    text-align: left;
+    border: 1px solid var(--eco-line);
+    border-radius: 6px;
+    background: var(--eco-card);
+    color: var(--eco-text-2);
+    font-weight: 400;
+  }
+  .catalog-choice:hover {
+    background: var(--eco-hover);
+    border-color: var(--eco-line-strong);
+  }
+  .catalog-choice[aria-pressed="true"] {
+    background: var(--eco-brand-soft);
+    border-color: var(--eco-brand);
+    color: var(--eco-text);
+  }
+
+  .analysis-context {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-bottom: 16px;
+    padding: 18px 20px;
+    border: 1px solid var(--eco-line);
+    border-radius: 8px;
+    background: var(--eco-card);
+    color: var(--eco-text);
+  }
+  .analysis-empty {
+    padding: 40px 28px;
+  }
+
+  .import-help {
+    color: var(--eco-muted);
+  }
+
+  /* New-kit buttons own their appearance; only the reset applies globally. */
+  button {
+    font-family: inherit;
+    cursor: pointer;
+  }
+
+  /*
+   * Legacy form controls. Scoped to .panel so the new UI kit owns its own
+   * controls: only the panels that have not been migrated still rely on these.
+   */
+  :where(.panel) label {
+    display: block;
+    min-width: 0;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--eco-text-2);
+  }
+
+  :where(.panel) input:not([type="file"]):not([type="checkbox"]),
+  :where(.panel) select {
+    display: block;
+    margin-top: 6px;
+    height: 38px;
+    width: 100%;
+    border: 1px solid var(--eco-line);
+    border-radius: 6px;
+    background: var(--eco-input);
+    color: var(--eco-text);
+    padding-inline: 10px;
+    font-size: 13.5px;
+  }
+  :where(.panel) input:not([type="file"]):not([type="checkbox"]):focus-visible,
+  :where(.panel) select:focus-visible {
+    outline: 2px solid var(--eco-ring);
+    outline-offset: 1px;
+    border-color: transparent;
+  }
+
+  :where(.panel) button {
+    min-height: 36px;
+    cursor: pointer;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    background: var(--eco-brand-fill);
+    color: #ffffff;
+    padding: 6px 14px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 550;
+  }
+  :where(.panel) button:hover {
+    filter: brightness(1.06);
+  }
+  :where(.panel) button:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+  }
+
+  :where(.panel) a {
+    color: var(--eco-brand-text);
+    text-underline-offset: 2px;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+    font-size: 13.5px;
+  }
+  th,
+  td {
+    white-space: nowrap;
+    border-bottom: 1px solid var(--eco-line);
+    padding: 10px 10px;
+  }
+  thead th {
+    background: var(--eco-raised);
+    color: var(--eco-muted);
+    font-weight: 550;
+    font-size: 12px;
+  }
+  tbody th {
+    font-weight: 500;
+  }
+  th:not(:first-child),
+  td {
+    text-align: right;
+  }
+  tbody tr:hover {
+    background: var(--eco-hover);
+  }
+
+  @media (min-width: 36rem) {
+    .query-fields,
+    .import-fields {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+    }
+    .import-help {
+      grid-column: 2;
+      grid-row: 2;
+      align-self: center;
+    }
+    .query-fields button,
+    .import-fields button {
+      justify-self: start;
+    }
+  }
+  @media (min-width: 62rem) {
+    .library-grid {
+      grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+    }
+    .query-fields {
+      grid-template-columns: minmax(0, 1.4fr) 1fr 1fr auto;
+    }
+  }
+}
+
+/* Tailwind palette hooks kept for un-migrated pages during the transition. */
 :root {
-  color: #18352f;
-  background: #f4f6f3;
-  font-family: "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+  --color-stone-100: var(--eco-line);
+  --color-stone-200: var(--eco-line);
+  --color-stone-600: var(--eco-muted);
+  --color-stone-700: var(--eco-text-2);
+  --color-red-800: var(--eco-neg);
 }
-
-.brand-mark {
-  @apply flex h-9 w-9 shrink-0 items-end justify-center gap-0.5 rounded-lg p-2;
-  background: #175748;
+[data-theme="dark"] :is([class~="bg-[#eef3ee]"], thead.bg-\[\#eef3ee\]) {
+  background-color: var(--eco-raised);
+  color: var(--eco-text);
 }
-.brand-mark i { @apply w-1 rounded-t-sm bg-[#dbefc8]; }
-.brand-mark i:nth-child(1) { height: 40%; }
-.brand-mark i:nth-child(2) { height: 69%; }
-.brand-mark i:nth-child(3) { height: 100%; }
-
-.auth-page { max-width: 78rem; margin: auto; padding: 0 clamp(1rem, 4vw, 4rem) 2rem; }
-.auth-topbar, .app-toolbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: .65rem 1rem;
-  min-height: 4.75rem;
+/* Reveal only the new snapshot and keep the old snapshot underneath. */
+:root[data-theme-reveal]::view-transition { pointer-events: none; }
+:root[data-theme-reveal]::view-transition-group(root) { animation: none; }
+:root[data-theme-reveal]::view-transition-old(root),
+:root[data-theme-reveal]::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
 }
-.auth-layout {
-  display: grid;
-  grid-template-columns: 1.1fr 1fr;
-  min-height: clamp(30rem, 67vh, 44rem);
-  margin-top: clamp(1rem, 5vh, 4rem);
-  overflow: hidden;
-  border: 1px solid #cfdad1;
-  border-radius: 1.4rem;
-  background: white;
-  box-shadow: 0 16px 58px -32px #294d3a55;
+:root[data-theme-reveal]::view-transition-old(root) { z-index: 0; }
+:root[data-theme-reveal]::view-transition-new(root) {
+  z-index: 1;
+  animation: theme-reveal var(--eco-theme-reveal-duration) var(--eco-theme-reveal-ease) both;
 }
-.auth-cover {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  background: linear-gradient(145deg, #123f37, #173b32 55%, #395d44);
-  color: #f2f6df;
+@keyframes theme-reveal {
+  from { clip-path: circle(0 at var(--theme-reveal-origin)); }
+  to { clip-path: circle(var(--theme-reveal-radius) at var(--theme-reveal-origin)); }
 }
-.cover-engraving {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  background-image: linear-gradient(#d4ebbc0c 1px, transparent 1px), linear-gradient(90deg, #d4ebbc0c 1px, transparent 1px);
-  background-size: 2.5rem 2.5rem;
+@media (prefers-reduced-motion: reduce) {
+  :root[data-theme-reveal]::view-transition-new(root) { animation: none; }
 }
-.cover-engraving::before, .cover-engraving::after {
-  content: "";
-  position: absolute;
-  inset: 25% -40% -36% -20%;
-  transform: rotate(-25deg);
-  background: repeating-radial-gradient(ellipse at 50% 115%, transparent 0 12px, #d5e8a9a8 13px, transparent 14px 18px);
-}
-.cover-engraving::after {
-  inset: 31% -16% -36% -31%;
-  transform: rotate(22deg);
-  opacity: .52;
-}
-.cover-caption { position: relative; padding: clamp(1.75rem, 4vw, 3.75rem); }
-.cover-caption > p:first-child { font-size: .93rem; font-weight: 500; color: #d3e3cd; }
-.cover-title {
-  margin-top: .6rem;
-  font: normal clamp(3rem, 5.8vw, 5.25rem)/1.08 Georgia, "Times New Roman", serif;
-  letter-spacing: -.065em;
-}
-.auth-form {
-  width: min(100%, 30rem);
-  align-self: center;
-  justify-self: center;
-  padding: clamp(1.5rem, 4vw, 3.8rem);
-}
-.auth-title, .workspace-title { font-weight: 650; letter-spacing: -.035em; line-height: 1.22; }
-.auth-title { font-size: clamp(1.55rem, 2.2vw, 2.05rem); }
-.auth-switch { background: transparent; color: #215a47; white-space: normal; }
-.auth-switch:hover { background: #eff5ee; }
-
-.workspace-width { width: min(100% - 2rem, 76rem); margin-inline: auto; }
-.app-header { border-bottom: 1px solid #d8e2d9; background: #fcfdfb; }
-.workspace-heading { margin: 0 0 1.5rem; }
-.workspace-title { font-size: clamp(1.8rem, 3.4vw, 2.85rem); }
-.library-grid { display: grid; gap: 1rem; align-items: start; }
-.query-fields, .import-fields { display: grid; gap: .85rem; align-items: end; }
-.import-fields { padding: .65rem 1.25rem 1.25rem; }
-.history-list { max-height: 17rem; overflow-y: auto; }
-
-@media (min-width: 36rem) {
-  .workspace-width { width: min(100% - 4rem, 76rem); }
-  .query-fields, .import-fields { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); }
-  .import-help { grid-column: 2; grid-row: 2; align-self: center; }
-  .query-fields button, .import-fields button { justify-self: start; }
-}
-@media (min-width: 62rem) {
-  .library-grid { grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); }
-  .query-fields { grid-template-columns: minmax(0, 1.4fr) 1fr 1fr auto; }
-}
-@media (max-width: 45rem) {
-  .auth-layout { grid-template-columns: 1fr; min-height: auto; max-width: 31rem; margin: .5rem auto 0; }
-  .auth-cover { min-height: 8rem; }
-  .cover-caption { padding: 1.25rem 1.5rem; }
-  .cover-title { font-size: 2.75rem; }
-  .cover-engraving { left: 45%; }
-}
-@media (max-width: 35.99rem) {
-  .app-toolbar { padding-block: .65rem; }
-  .app-toolbar .secondary-button { padding-inline: .65rem; }
-}
-
-.panel { @apply rounded-xl border border-[#d6e0d8] bg-white shadow-xs; }
-.metric { @apply p-5; border-top: 3px solid #b7ccba; }
-.metric:first-child { border-top-color: #186349; background: #f1f7ef; }
-.notice { @apply px-5 py-6 text-sm; }
-.section-heading { @apply flex flex-wrap items-center justify-between gap-2 px-5 pb-2 pt-5; }
-.section-heading h2 { @apply text-lg font-semibold; }
-.section-heading p { @apply mt-1 text-sm text-stone-600; }
-.series-key { @apply rounded-md bg-[#e5f3eb] px-2.5 py-1 text-xs font-semibold text-[#075947]; }
-
-label { @apply block min-w-0 text-sm font-medium; }
-input:not([type="file"]):not([type="checkbox"]), select {
-  @apply mt-1.5 block h-11 w-full rounded-lg border border-[#bdcfc2] bg-white px-3 text-sm;
-}
-button {
-  @apply min-h-11 cursor-pointer rounded-lg bg-[#175c47] px-5 py-2 text-sm font-semibold text-white hover:bg-[#104937];
-}
-input:focus-visible, select:focus-visible, button:focus-visible {
-  @apply outline-2 outline-offset-2 outline-[#08715d];
-}
-th, td { @apply whitespace-nowrap border-b border-[#e6ece6] px-2.5 py-3 sm:px-5; }
-tbody th { @apply font-medium; }
-th:not(:first-child), td { text-align: right; }
-tbody tr:nth-child(even) { background: #f8faf7; }
-tbody tr:hover { background: #edf4ef; }
-
-.secondary-button { @apply border border-[#c7d6ca] bg-white text-[#175943] hover:bg-[#edf4ee]; }
-button:disabled { @apply cursor-not-allowed opacity-60; }
-
-.workspace-nav { display: flex; flex-wrap: wrap; gap: .25rem; margin-bottom: 1.25rem; border-bottom: 1px solid #cbdace; }
-.workspace-nav button { border-radius: 0; border-bottom: 3px solid transparent; background: transparent; color: #475c50; }
-.workspace-nav button[aria-current="page"] { border-color: #175c47; color: #124839; }
-.workspace-nav button:hover, .catalog-choice:hover { background: #edf5ef; }
-.catalog-choice { height: auto; padding: .85rem 1rem; text-align: left; border: 1px solid #d5e1d8; background: white; color: #284537; }
-.catalog-choice[aria-pressed="true"] { background: #e9f4ec; border-color: #70997e; }
-
-.data-views { display: inline-flex; flex-wrap: wrap; gap: .2rem; margin-bottom: 1rem; padding: .25rem; border-radius: .8rem; background: #e6ece6; }
-.data-views button { background: transparent; color: #465e51; padding-inline: 1rem; }
-.data-views button[aria-pressed="true"] { background: white; color: #104937; box-shadow: 0 1px 4px #24392822; }
-.analysis-context { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; margin-bottom: 1rem; padding: 1.4rem; border-radius: .85rem; background: #164638; color: #f4faef; }
-.analysis-empty { padding: clamp(1.5rem, 4vw, 3.5rem); }
-.workspace-title:focus { outline: none; }

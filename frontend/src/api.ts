@@ -79,6 +79,9 @@ class ApiError extends Error {
 }
 
 const apiDetails: Record<string, UiText> = {
+  'Current password is incorrect': ['当前密码不正确。', 'The current password is incorrect.'],
+  'Choose a different password': ['请选择不同的新密码。', 'Choose a different password.'],
+  'Password changed concurrently; sign in again': ['密码已在另一会话中更新，请重新登录。', 'The password was updated in another session. Sign in again.'],
   'expected header code,period,value': ['表头应为 code,period,value。', 'Expected the header code,period,value.'],
   'monthly and quarterly observations require separate datasets': ['月度和季度观测值请分别导入。', 'Import monthly and quarterly observations as separate datasets.'],
   'expected a month like 2025-01 with year 0001 to 9999': ['月份格式应类似 2025-01，年份为 0001 至 9999。', 'Use a month such as 2025-01, with a year from 0001 to 9999.'],
@@ -103,6 +106,9 @@ const apiDetails: Record<string, UiText> = {
 function apiErrorText(status: number, detail: unknown): UiText {
   if (typeof detail === 'string') {
     if (Object.hasOwn(apiDetails, detail)) return apiDetails[detail]
+    if (detail === 'A catalog check is already running.') {
+      return ['此专题正在后台检查。', 'A background check is already running for this topic.']
+    }
     if (detail.startsWith('NBS update could not be validated:')) {
       return ['国家统计局页面暂不可用或表格未通过校验。已保留现有版本，可稍后重试。', 'NBS pages were unavailable or failed validation. Existing versions are preserved. Try again later.']
     }
@@ -150,6 +156,14 @@ export function submitCredentials(mode: 'register' | 'login', email: string, pas
     method: 'POST',
     headers: { ...mutationHeaders, 'Content-Type': 'application/json' },
     body: JSON.stringify({ email, password }),
+  })
+}
+
+export function changePassword(currentPassword: string, newPassword: string) {
+  return apiRequest<void>('/auth/password', {
+    method: 'POST',
+    headers: { ...mutationHeaders, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ current_password: currentPassword, new_password: newPassword }),
   })
 }
 
@@ -248,6 +262,13 @@ export function listCatalogVersions(view: string, signal?: AbortSignal) {
 
 export function getCatalogVersion(view: string, id: number, signal?: AbortSignal) {
   return apiRequest<CatalogSnapshot>(`/catalog/${view}/versions/${id}`, { signal })
+}
+
+export function catalogCheckStatus(view: string, signal?: AbortSignal) {
+  return apiRequest<{
+    latest_id: number | null
+    attempt: { started_at: string; finished_at: string | null; state: 'checking' | 'updated' | 'unchanged' | 'failed'; trigger: string } | null
+  }>(`/catalog/${view}/status`, { signal })
 }
 
 export function checkCatalog(view: string) {

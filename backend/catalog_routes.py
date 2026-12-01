@@ -2,7 +2,7 @@
 import csv
 import hashlib
 import json
-from datetime import datetime
+from datetime import UTC, datetime
 from decimal import Decimal
 from io import StringIO
 from pathlib import Path
@@ -15,7 +15,7 @@ from sqlalchemy.dialects.postgresql import insert
 
 from backend.accounts import Database, SignedIn, require_browser_header
 from backend.nbs import refresh
-from backend.series import catalog_versions, import_csv
+from backend.series import catalog_checks, catalog_versions, import_csv
 
 router = APIRouter(prefix="/api/v1/catalog", tags=["catalog"])
 Topic = Literal["gdp", "retail", "cpi"]
@@ -122,22 +122,62 @@ def archived_source(view: str, version_id: int, period: str, account: SignedIn, 
     return row
 
 
+def check_status(connection, topic):
+    return connection.execute(
+        select(catalog_checks).where(catalog_checks.c.topic == topic)
+    ).mappings().first()
+
+
+@router.get("/{view}/status")
+def status(view: str, account: SignedIn, engine: Database):
+    topic, _ = view_config(view)
+    with engine.connect() as connection:
+        head = latest(connection, topic)
+        attempt = check_status(connection, topic)
+        return {"latest_id": head["id"] if head else None, "attempt": dict(attempt) if attempt else None}
+
+
+def synchronize(engine, topic, trigger):
+    codes = tuple(dict.fromkeys(code for group, codes in VIEWS.values() if group == topic for code in codes))
+    locks = {"gdp": 1, "retail": 2, "cpi": 3}
+    # The session lock spans fetching and publication without holding an open transaction.
+    with engine.connect() as lock:
+        acquired = lock.execute(text("SELECT pg_try_advisory_lock(44017303, :topic)"),
+                                {"topic": locks[topic]}).scalar_one()
+        lock.commit()
+        if not acquired:
+            raise HTTPException(409, "A catalog check is already running.")
+        try:
+            before = current(engine, topic)
+            started = datetime.now(UTC)
+            with engine.begin() as connection:
+                attempt = insert(catalog_checks).values(topic=topic, started_at=started, finished_at=None,
+                                                       state="checking", trigger=trigger)
+                connection.execute(attempt.on_conflict_do_update(
+                    index_elements=["topic"], set_={key: attempt.excluded[key]
+                                                   for key in ("started_at", "finished_at", "state", "trigger")}))
+            state = "failed"
+            try:
+                releases = refresh(topic, before["releases"])
+                list(observation_rows(topic, releases, codes))
+                with engine.begin() as connection:
+                    new_id = save_version(connection, topic, releases)
+                state = "updated" if new_id is not None else "unchanged"
+                return {"id": new_id or before["id"], "changed": new_id is not None, "end": releases[-1]["period"]}
+            except (OSError, ValueError, KeyError, IndexError, StopIteration) as error:
+                raise HTTPException(502, f"NBS update could not be validated: {error}") from error
+            finally:
+                with engine.begin() as connection:
+                    connection.execute(catalog_checks.update().where(catalog_checks.c.topic == topic)
+                                       .values(finished_at=datetime.now(UTC), state=state))
+        finally:
+            lock.execute(text("SELECT pg_advisory_unlock(44017303, :topic)"), {"topic": locks[topic]})
+
+
 @router.post("/{view}/check", dependencies=[Depends(require_browser_header)])
 def check(view: str, account: SignedIn, engine: Database):
-    topic, codes = view_config(view)
-    before = current(engine, topic)
-    try:
-        releases = refresh(topic, before["releases"])
-        list(observation_rows(topic, releases, codes))
-    except (OSError, ValueError, KeyError, IndexError, StopIteration) as error:
-        raise HTTPException(502, f"NBS update could not be validated: {error}") from error
-    with engine.begin() as connection:
-        connection.execute(text("SELECT pg_advisory_xact_lock(44017302)"))
-        head = latest(connection, topic)
-        if head["id"] != before["id"]:
-            raise HTTPException(409, "Catalog changed during check; try again")
-        new_id = save_version(connection, topic, releases)
-    return {"id": new_id or head["id"], "changed": new_id is not None, "end": releases[-1]["period"]}
+    topic, _ = view_config(view)
+    return synchronize(engine, topic, "manual")
 
 
 class ImportSelection(BaseModel):

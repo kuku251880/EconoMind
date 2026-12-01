@@ -17,6 +17,7 @@ from backend.series import database_url, engine_for, sessions, users
 
 SESSION_COOKIE = "economind_session"
 SESSION_TTL = timedelta(hours=12)
+NewPassword = Annotated[SecretStr, StringConstraints(min_length=8, max_length=128)]
 hasher = PasswordHasher()
 
 router = APIRouter(prefix="/api/v1/auth", tags=["accounts"], max_body_size=4096)
@@ -28,7 +29,12 @@ class Credentials(BaseModel):
 
 
 class Registration(Credentials):
-    password: Annotated[SecretStr, StringConstraints(min_length=12, max_length=128)]
+    password: NewPassword
+
+
+class PasswordChange(BaseModel):
+    current_password: Annotated[SecretStr, StringConstraints(min_length=1, max_length=128)]
+    new_password: NewPassword
 
 
 class Account(BaseModel):
@@ -126,6 +132,11 @@ def login(body: Credentials, request: Request, response: Response, engine: Datab
     now = datetime.now(UTC)
     old_token = cookie_token(request)
     with engine.begin() as connection:
+        current_hash = connection.execute(
+            select(users.c.password_hash).where(users.c.id == account["id"]).with_for_update()
+        ).scalar_one_or_none()
+        if current_hash != stored_hash:
+            raise HTTPException(401, "Invalid email or password")
         connection.execute(sessions.delete().where(sessions.c.expires_at <= now))
         if old_token:
             connection.execute(sessions.delete().where(sessions.c.token_hash == token_hash(old_token)))
@@ -149,12 +160,45 @@ def me(account: SignedIn) -> Account:
     return account
 
 
+@router.post("/password", status_code=204, dependencies=[Depends(require_browser_header)])
+def change_password(body: PasswordChange, account: SignedIn, response: Response, engine: Database) -> None:
+    with engine.connect() as connection:
+        stored_hash = connection.execute(
+            select(users.c.password_hash).where(users.c.id == account.id)
+        ).scalar_one_or_none()
+    current = body.current_password.get_secret_value()
+    new = body.new_password.get_secret_value()
+    try:
+        hasher.verify(stored_hash or dummy_hash(), current)
+    except (VerificationError, InvalidHashError) as error:
+        raise HTTPException(400, "Current password is incorrect") from error
+    if not stored_hash:
+        raise HTTPException(400, "Current password is incorrect")
+    if current == new:
+        raise HTTPException(422, "Choose a different password")
+
+    replacement = hasher.hash(new)
+    with engine.begin() as connection:
+        updated = connection.execute(
+            users.update().where(users.c.id == account.id, users.c.password_hash == stored_hash)
+            .values(password_hash=replacement).returning(users.c.id)
+        ).scalar_one_or_none()
+        if updated is None:
+            raise HTTPException(409, "Password changed concurrently; sign in again")
+        connection.execute(sessions.delete().where(sessions.c.user_id == account.id))
+    clear_session_cookie(response)
+
+
 @router.post("/logout", status_code=204, dependencies=[Depends(require_browser_header)])
 def logout(request: Request, response: Response, engine: Database) -> None:
     token = cookie_token(request)
     if token:
         with engine.begin() as connection:
             connection.execute(sessions.delete().where(sessions.c.token_hash == token_hash(token)))
+    clear_session_cookie(response)
+
+
+def clear_session_cookie(response: Response) -> None:
     response.delete_cookie(
         SESSION_COOKIE, httponly=True, samesite="strict",
         secure=os.getenv("ECONOMIND_SECURE_COOKIES") == "1",

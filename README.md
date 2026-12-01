@@ -4,15 +4,20 @@
 
 MVP 覆盖注册登录、CSV 导入、指标查询与增速计算、图表展示和基础导入管理。技术栈为 React、TypeScript、ECharts、FastAPI 和 PostgreSQL。
 
-- `backend/` 存放服务端代码。
-- `frontend/` 存放浏览器界面代码。
-- `docs/` 存放架构、学习和更新记录。
+- `desktop_webview/` 存放桌面宿主、业务核心和验收脚本。
+- `frontend/` 存放 Web 及桌面共享的 React 前端。
+- `backend/` 存放 Web 服务和统计局数据接口，`launcher/` 存放 Web 启动器。
+- `data/` 存放样例，`docs/` 存放维护文档，`dist/release-validation/` 存放最新桌面验收记录。
 
 本地 MVP 已支持注册登录、CSV 导入和季度指标分析。参见[路线图](ROADMAP.md)和[架构设计](docs/ARCHITECTURE.md)。
 
-## Windows 本机使用
+## Windows 桌面版
 
-在已配置 PowerShell 7.4+、Python、Node.js 和 PostgreSQL 的电脑上，从项目根目录双击 `EconoMind.exe`。启动器调用同目录的 `Start-EconoMind.ps1`，服务就绪后打开浏览器。结束时用 PowerShell 运行 `.\Stop-EconoMind.ps1`。
+双击项目根目录的 `EconoMind.exe` 运行 Windows 正式版，保留同目录的 `EconoMind.ini`。桌面端使用 Microsoft Edge WebView2 Runtime 和本地 SQLite。离线分析、图表、预测和报告可直接使用。要保存个人数据，在「用户中心」注册本地账号；首位注册者成为桌面管理员。窗口关闭后桌面程序退出。配置项、数据来源和复验命令见[桌面版产品与运行说明](docs/PRODUCT_REQUIREMENTS.md)。
+
+## Web 开发环境
+
+已有网页开发环境可用 PowerShell 运行 `.\Start-EconoMind.ps1` 启动，结束时运行 `.\Stop-EconoMind.ps1`。以下章节记录这套开发环境的操作。
 
 登录后在「数据中心」选择分类或搜索“软件”，预览季度数据并点击「导入并分析」。在「分析工作台」选择对比指标或切换为「占 GDP 比重」，点击季度明细中的季度链接核对官方原表。GDP 与产业专题覆盖 2023-Q1 至 2025-Q4，各季使用国家统计局初步核算表 1 的当季现价金额。
 
@@ -125,3 +130,20 @@ $env:DEEPSEEK_API_KEY = Read-Host 'DeepSeek API Key' -MaskInput
 也可以登录仪表盘，上传 `data/sample-forecast.csv` 并查看「季度预测比较」。线性趋势模型用目标季度之前连续四期拟合直线，并预测下一期。基线沿用上一季度的实际值。回测仅使用所选范围中的数据，两个方法共用同一批目标季度。遇到缺口，需要重新累积四个连续季度。
 
 合成样例上有六个可比较季度，基线 MAE 为 4、RMSE 约为 4.041452，趋势模型 MAE 为 0.5、RMSE 约为 0.645497，单位均为亿元。2025-Q3 的估计分别为 136 和 140 亿元，它未纳入历史回测。结果用于复核计算和比较流程，实际使用时须在目标数据上重新评估。
+
+## 在本机用 Docker 运行
+
+Windows 先启动 Docker Desktop，并确认 `docker version` 有 Server 信息，`docker compose version` 能返回版本。在项目根目录用 PowerShell 运行以下命令。
+
+```powershell
+$env:ECONOMIND_POSTGRES_PASSWORD = Read-Host '设置本地容器数据库密码' -MaskInput
+docker compose config --quiet
+docker compose up --build --detach --wait
+docker compose ps
+```
+
+打开浏览器访问 `http://127.0.0.1:8088`。注册并登录，在「导入记录」上传 `data/sample-quarterly.csv`。GDP 的 2025-Q1 应显示 121 亿元、同比 21%、环比 10%。
+
+Compose 会先等待 PostgreSQL 可用，再由后端自动初始化数据库，然后启动前端。只有前端端口绑定到本机环回地址，浏览器访问前端同源的 `/api/` 由 Nginx 转发。PostgreSQL 数据保存在 `postgres-data` 命名卷中。再次使用同一数据卷时请输入原来的数据库密码。若本机端口被占用，可在启动前设置 `$env:ECONOMIND_HTTP_PORT = '8089'`，并用对应地址打开页面。
+
+查看日志用 `docker compose logs --tail 100`。停止容器并保留数据库卷用 `docker compose down`。本地注册、导入和指标查询只需要数据库密码。要调用 AI 功能，可在启动 Compose 前另外设置 `DEEPSEEK_API_KEY`。
